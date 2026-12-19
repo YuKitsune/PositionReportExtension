@@ -87,14 +87,11 @@
                     Click="Time_Click" />
 
             <!-- The cleared level (CFL) and the present level (PRL) -->
-            <TextBlock x:Name="ClearedLevelText"
-                       Grid.Row="1" Grid.Column="1"
+            <TextBlock Grid.Row="1" Grid.Column="1"
                        Text="{Binding ClearedLevel}"
                        Foreground="{extensions:VatSysColour Jurisdiction}"
                        MinWidth="40"
-                       TextAlignment="Center"
-                       Background="Transparent"
-                       MouseLeftButtonUp="ClearedLevel_MouseLeftButtonUp" />
+                       TextAlignment="Center" />
             <Button Grid.Row="2" Grid.Column="1"
                     Content="{Binding PresentLevel}"
                     IsEnabled="{Binding CanChangePresentLevel}"

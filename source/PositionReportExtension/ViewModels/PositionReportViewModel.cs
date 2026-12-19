@@ -20,8 +20,7 @@ public partial class PositionReportViewModel : ObservableObject
     readonly IWindowHandle _windowHandle;
     readonly IErrorWindow _errorWindow;
 
-    // The changes. null if the controller does not change the value.
-    int? _newClearedLevel;
+    // The new PRL. null if the controller does not change it.
     int? _newPresentLevel;
 
     public string Callsign { get; }
@@ -32,7 +31,8 @@ public partial class PositionReportViewModel : ObservableObject
     // The next waypoints. There are always NextWaypointCount columns.
     public WaypointTimeViewModel[] NextWaypoints { get; }
 
-    [ObservableProperty] string _clearedLevel;
+    // The window shows the CFL, but the controller cannot change it
+    public string ClearedLevel { get; }
 
     [ObservableProperty] string _presentLevel;
 
@@ -58,7 +58,7 @@ public partial class PositionReportViewModel : ObservableObject
         _errorWindow = errorWindow;
 
         Callsign = fdr.Callsign;
-        _clearedLevel = Levels.FormatClearedLevel(fdr.CFLLower, fdr.CFLUpper);
+        ClearedLevel = Levels.FormatClearedLevel(fdr.CFLLower, fdr.CFLUpper);
         _presentLevel = Levels.FormatPresentLevel(fdr.PRL);
         CanChangePresentLevel = fdr.CoupledTrack is null;
         HasDeviation = fdr.OTDLeft != 0 || fdr.OTDRight != 0;
@@ -85,20 +85,6 @@ public partial class PositionReportViewModel : ObservableObject
             .ToArray();
 
         _windowHandle.BeforeClose += OnBeforeClose;
-    }
-
-    // The level popup of the CFL starts at the cleared level. A block level has no default level.
-    public LevelPopupViewModel CreateClearedLevelPopupViewModel(Action close)
-    {
-        var currentLevel = _newClearedLevel ??
-            (_fdr.CFLLower == Levels.None && _fdr.CFLUpper > Levels.VisualSeparation ? (int?)_fdr.CFLUpper : null);
-
-        return new LevelPopupViewModel(Callsign, currentLevel, level =>
-        {
-            _newClearedLevel = level;
-            ClearedLevel = Levels.FormatClearedLevel(Levels.None, level);
-            close();
-        });
     }
 
     public LevelPopupViewModel CreatePresentLevelPopupViewModel(Action close)
@@ -149,9 +135,6 @@ public partial class PositionReportViewModel : ObservableObject
 
     void Apply()
     {
-        if (_newClearedLevel is { } clearedLevel)
-            FDP2.SetCFL(_fdr, FDP2.FDR.LEVEL_NONE, clearedLevel, false);
-
         if (_newPresentLevel is { } presentLevel)
             FDP2.SetPRL(_fdr, presentLevel);
 

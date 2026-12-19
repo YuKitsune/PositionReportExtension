@@ -19,12 +19,6 @@ public partial class PositionReportView : UserControl
         Loaded += (_, _) => Focus();
     }
 
-    // Click on the CFL: Open the level popup below the CFL
-    void ClearedLevel_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        OpenLevelPopup(_viewModel.CreateClearedLevelPopupViewModel(CloseLevelPopup), ClearedLevelText);
-    }
-
     // Click on the PRL: Open the level popup below the PRL
     void PresentLevel_Click(object sender, RoutedEventArgs e)
     {
