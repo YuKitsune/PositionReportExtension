@@ -1,8 +1,6 @@
-using System.IO;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using vatsys;
 using VatSysExtensions.Core;
 using VatSysExtensions.Core.BackgroundWork;
 using VatSysExtensions.Hosting;
@@ -38,8 +36,6 @@ public class Extension : IExtension
     public void ConfigureExtension(IServiceCollection services, ExtensionContext context)
     {
         services
-            // Write logs to a file in the vatSys Files folder, with a new file each day
-            .AddLogging(logging => logging.AddFile(Path.Combine(Helpers.GetFilesFolder(), "PositionReportExtension-{Date}.log")))
             .AddErrorWindow(Name)
             .AddWindowManager()
             .AddWorkQueue()
