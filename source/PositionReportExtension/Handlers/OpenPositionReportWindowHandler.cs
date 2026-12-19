@@ -22,11 +22,13 @@ public class OpenPositionReportWindowHandler(IMediator mediator, IErrorWindow er
             return Task.FromResult(false);
         }
 
-        // The ZPOINT segments are the sector boundaries, and not waypoints
+        // Only the waypoints of the route, the same as the vatSys Direct To menu. The other segments are the sector
+        // boundaries (ZPOINT), the position reports (APRUPR), the points of a graphic reroute (REROUTE), and a trial
+        // route (TRIAL).
         var overflownIndex = fdr.ParsedRoute.OverflownIndex;
         var waypoints = fdr.ParsedRoute.ToList()
             .Select((segment, index) => (Segment: segment, Index: index))
-            .Where(w => w.Segment.Type != FDP2.FDR.ExtractedRoute.Segment.SegmentTypes.ZPOINT)
+            .Where(w => w.Segment.Type == FDP2.FDR.ExtractedRoute.Segment.SegmentTypes.WAYPOINT)
             .Select(w => new RouteWaypoint(w.Index, w.Segment.Intersection.Name, GetTime(w.Segment)))
             .ToArray();
 
