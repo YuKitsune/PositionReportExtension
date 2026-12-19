@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.Input;
-using PositionReportExtension.Core;
 
 namespace PositionReportExtension.ViewModels;
 

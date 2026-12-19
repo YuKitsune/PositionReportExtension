@@ -2,7 +2,6 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HarmonyLib;
-using PositionReportExtension.Core;
 using vatsys;
 using VatSysExtensions.Core;
 using VatSysExtensions.Windows;

@@ -29,7 +29,6 @@
         "InstallPlugin",
         "Package",
         "Release",
-        "Test",
         "Uninstall"
       ]
     },

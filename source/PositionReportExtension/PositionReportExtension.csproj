@@ -55,10 +55,6 @@
         <PackageReference Include="VatSysExtensions.Wpf" Version="0.6.0" />
     </ItemGroup>
 
-    <ItemGroup>
-        <ProjectReference Include="..\PositionReportExtension.Core\PositionReportExtension.Core.csproj" />
-    </ItemGroup>
-
     <!-- This is the only project that references vatSys -->
     <ItemGroup>
         <Reference Include="PresentationCore" />

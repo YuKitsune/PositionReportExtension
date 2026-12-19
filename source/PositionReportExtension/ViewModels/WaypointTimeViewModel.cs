@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using PositionReportExtension.Core;
 using vatsys;
 
 namespace PositionReportExtension.ViewModels;

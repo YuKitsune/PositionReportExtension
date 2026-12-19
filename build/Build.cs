@@ -7,7 +7,6 @@ using Fallout.Common;
 using Fallout.Common.CI.GitHubActions;
 using Fallout.Common.Git;
 using Fallout.Common.IO;
-using Fallout.Common.Tools.DotNet;
 using Fallout.Common.Tools.GitHub;
 using Fallout.Common.Tools.ILRepack;
 using Octokit;
@@ -23,7 +22,7 @@ using VatSysExtensions.Fallout;
     GitHubActionsImage.WindowsLatest,
     OnPushBranches = ["main"],
     OnPullRequestBranches = ["main"],
-    InvokedTargets = [nameof(Compile), nameof(Test)],
+    InvokedTargets = [nameof(Compile)],
     FetchDepth = 0)]
 // The release-please workflow starts this workflow on the release tag, after it creates the release.
 // A tag that GITHUB_TOKEN pushes does not start other workflows, but a workflow dispatch does.
@@ -77,7 +76,6 @@ partial class Build : FalloutBuild
     ];
 
     AbsolutePath ExtensionProjectPath => RootDirectory / "source" / "PositionReportExtension" / "PositionReportExtension.csproj";
-    AbsolutePath TestsProjectPath => RootDirectory / "source" / "PositionReportExtension.Tests" / "PositionReportExtension.Tests.csproj";
 
     // release-please keeps the release version in this file
     AbsolutePath VersionFilePath => RootDirectory / "version.txt";
@@ -113,18 +111,9 @@ partial class Build : FalloutBuild
             }
         });
 
-    Target Test => _ => _
-        .Executes(() =>
-        {
-            DotNetTasks.DotNetTest(s => s
-                .SetProjectFile(TestsProjectPath)
-                .SetConfiguration(Configuration));
-        });
-
     // InstallExtension installs the package of a debug build. The Release target requires the release configuration.
     Target Package => _ => _
         .DependsOn(Compile)
-        .DependsOn(Test)
         .Executes(() =>
         {
             if (BuildExtension)

@@ -1,4 +1,4 @@
-namespace PositionReportExtension.Core;
+namespace PositionReportExtension;
 
 /// <summary>
 /// Formats the levels in the position report window. The levels are in feet, with the same special values as vatSys.

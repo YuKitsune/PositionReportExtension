@@ -2,7 +2,6 @@ using System.IO;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using PositionReportExtension.Core;
 using vatsys;
 using VatSysExtensions.Core;
 using VatSysExtensions.Core.BackgroundWork;
@@ -45,9 +44,7 @@ public class Extension : IExtension
             .AddWindowManager()
             .AddWorkQueue()
             .AddPluginMessenger(MailboxName)
-            .AddMediatR(c => c
-                .RegisterServicesFromAssembly(typeof(Extension).Assembly)
-                .RegisterServicesFromAssembly(typeof(Levels).Assembly))
+            .AddMediatR(c => c.RegisterServicesFromAssembly(typeof(Extension).Assembly))
             .AddSingleton<PositionReportWindow>();
     }
 

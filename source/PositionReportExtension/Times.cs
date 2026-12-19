@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace PositionReportExtension.Core;
+namespace PositionReportExtension;
 
 /// <summary>
 /// Formats the times in the position report window.

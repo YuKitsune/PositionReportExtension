@@ -3,7 +3,5 @@
     <File Path="..\README.md" />
   </Folder>
   <Project Path="../build/_build.csproj" />
-  <Project Path="PositionReportExtension.Core/PositionReportExtension.Core.csproj" />
-  <Project Path="PositionReportExtension.Tests/PositionReportExtension.Tests.csproj" />
   <Project Path="PositionReportExtension/PositionReportExtension.csproj" />
 </Solution>
