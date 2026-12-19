@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "dev.eoinmotherway.position-report",
   "name": "Position Report",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Adds a position report window to the CFL of the track labels.",
   "entryAssembly": "PositionReportExtension.dll"
 }
