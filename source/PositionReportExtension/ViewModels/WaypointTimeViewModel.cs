@@ -4,7 +4,8 @@ using vatsys;
 
 namespace PositionReportExtension.ViewModels;
 
-// A waypoint column in the position report window: the name of the waypoint, and its ATO or ETO.
+// A waypoint column in the position report window: the name of the waypoint, and its time. The time is the ATO if the
+// aircraft overflew the waypoint, or the ETO if it did not.
 // A column with no waypoint has no segment. Its name and its time are empty, and its button does nothing.
 public partial class WaypointTimeViewModel : ObservableObject
 {
@@ -25,20 +26,28 @@ public partial class WaypointTimeViewModel : ObservableObject
 
     [ObservableProperty] string _time;
 
-    // time is DateTime.MaxValue if the waypoint has no time. vatSys uses this value for no time.
-    public WaypointTimeViewModel(FDP2.FDR.ExtractedRoute.Segment? segment, DateTime time)
+    public WaypointTimeViewModel(FDP2.FDR.ExtractedRoute.Segment? segment)
     {
         Segment = segment;
         Name = segment?.Intersection.Name ?? string.Empty;
-        _originalTime = time == DateTime.MaxValue ? null : time;
+        _originalTime = segment is null ? null : GetTime(segment);
         _time = Times.Format(_originalTime);
     }
 
-    public static WaypointTimeViewModel Empty() => new(null, DateTime.MaxValue);
+    public static WaypointTimeViewModel Empty() => new(null);
 
     public void SetTime(DateTime time)
     {
         NewTime = time;
         Time = Times.Format(time);
+    }
+
+    // vatSys uses DateTime.MaxValue for no time
+    static DateTime? GetTime(FDP2.FDR.ExtractedRoute.Segment segment)
+    {
+        if (segment.ATO != DateTime.MaxValue)
+            return segment.ATO;
+
+        return segment.ETO == DateTime.MaxValue ? null : segment.ETO;
     }
 }

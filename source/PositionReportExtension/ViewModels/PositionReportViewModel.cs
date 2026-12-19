@@ -26,10 +26,10 @@ public partial class PositionReportViewModel : ObservableObject
 
     public string Callsign { get; }
 
-    // The last waypoint that the aircraft overflew, with its ATO
+    // The last waypoint that the aircraft overflew
     public WaypointTimeViewModel PreviousWaypoint { get; }
 
-    // The next waypoints, with their ETOs. There are always NextWaypointCount columns.
+    // The next waypoints. There are always NextWaypointCount columns.
     public WaypointTimeViewModel[] NextWaypoints { get; }
 
     [ObservableProperty] string _clearedLevel;
@@ -74,12 +74,12 @@ public partial class PositionReportViewModel : ObservableObject
         var previous = waypoints.LastOrDefault(w => w.Index <= overflownIndex).Segment;
         PreviousWaypoint = previous is null
             ? WaypointTimeViewModel.Empty()
-            : new WaypointTimeViewModel(previous, previous.ATO);
+            : new WaypointTimeViewModel(previous);
 
         NextWaypoints = waypoints
             .Where(w => w.Index > overflownIndex)
             .Take(NextWaypointCount)
-            .Select(w => new WaypointTimeViewModel(w.Segment, w.Segment.ETO))
+            .Select(w => new WaypointTimeViewModel(w.Segment))
             .Concat(Enumerable.Range(0, NextWaypointCount).Select(_ => WaypointTimeViewModel.Empty()))
             .Take(NextWaypointCount)
             .ToArray();
@@ -168,6 +168,11 @@ public partial class PositionReportViewModel : ObservableObject
             if (waypoint is { Segment: { } segment, NewTime: { } time })
                 RouteTimes.SetTime(_fdr, segment, time);
         }
+
+        // Disarm the missed position report (MPR) alert of the overflown waypoint. Do this after the times, because a
+        // manual ETO (PETO) arms it.
+        if (PreviousWaypoint.Segment is { } overflownSegment)
+            FDP2.SetMPR(_fdr, _fdr.ParsedRoute.IndexOf(overflownSegment), false);
     }
 
     void OnBeforeClose(object? sender, CancelEventArgs e)
