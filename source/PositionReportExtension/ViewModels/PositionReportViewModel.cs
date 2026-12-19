@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using HarmonyLib;
 using PositionReportExtension.Core;
 using vatsys;
 using VatSysExtensions.Core;
@@ -89,7 +90,7 @@ public partial class PositionReportViewModel : ObservableObject
 
     public LevelPopupViewModel CreatePresentLevelPopupViewModel(Action close)
     {
-        var currentLevel = _newPresentLevel ?? (_fdr.PRL == Levels.None ? null : (int?)_fdr.PRL);
+        var currentLevel = _newPresentLevel ?? (_fdr.PRL == Levels.None ? null : _fdr.PRL);
 
         return new LevelPopupViewModel(Callsign, currentLevel, level =>
         {
@@ -136,7 +137,9 @@ public partial class PositionReportViewModel : ObservableObject
     void Apply()
     {
         if (_newPresentLevel is { } presentLevel)
+        {
             FDP2.SetPRL(_fdr, presentLevel);
+        }
 
         if (RemoveDeviation)
         {
@@ -144,23 +147,45 @@ public partial class PositionReportViewModel : ObservableObject
             _fdr.OTDRight = 0;
         }
 
-        // A position report calculates the ETOs again. So change the times in the sequence of the route, and a manual ETO
-        // stays after the position report of a waypoint before it.
-        foreach (var waypoint in NextWaypoints.Prepend(PreviousWaypoint))
+        if (PreviousWaypoint is { Segment: { } overflownSegment, NewTime: { } overflownTime })
         {
-            if (waypoint is { Segment: { } segment, NewTime: { } time })
-                RouteTimes.SetTime(_fdr, segment, time);
+            FDP2.PositionReport(_fdr, overflownSegment, overflownTime, sendMessages: true);
+            FDP2.SetMPR(_fdr, _fdr.ParsedRoute.IndexOf(overflownSegment), state: false);
         }
 
-        // Disarm the missed position report (MPR) alert of the overflown waypoint. Do this after the times, because a
-        // manual ETO (PETO) arms it.
-        if (PreviousWaypoint.Segment is { } overflownSegment)
-            FDP2.SetMPR(_fdr, _fdr.ParsedRoute.IndexOf(overflownSegment), false);
+        foreach (var waypoint in NextWaypoints)
+        {
+            if (waypoint is not { Segment: { } segment, NewTime: { } time })
+                continue;
+            
+            FDP2.SetPETO(_fdr, segment, time);
+            SendEstimate(_fdr, segment);
+        }
+
+        return;
+
+        // Network.Instance and Network.SendEST are internal, so they are found by their names
+        void SendEstimate(FDP2.FDR fdr, FDP2.FDR.ExtractedRoute.Segment segment)
+        {
+            var network = AccessTools.Field(typeof(Network), "Instance")?.GetValue(null)
+                          ?? throw new MissingMemberException("Cannot find the vatSys network");
+
+            // Network has two SendEST methods. This is the method that the vatSys time menu calls.
+            var sendEstimateMethod = AccessTools.Method(
+                                         typeof(Network),
+                                         "SendEST",
+                                         [typeof(FDP2.FDR), typeof(FDP2.FDR.ExtractedRoute.Segment), typeof(ClientQueryEstimateType), typeof(bool)])
+                                     ?? throw new MissingMemberException("Cannot find the vatSys method Network.SendEST");
+
+            sendEstimateMethod.Invoke(network, [fdr, segment, ClientQueryEstimateType.PETO, false]);
+        }
     }
 
     void OnBeforeClose(object? sender, CancelEventArgs e)
     {
         if (IsMenuOpen)
+        {
             e.Cancel = true;
+        }
     }
 }

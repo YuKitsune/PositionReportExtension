@@ -66,7 +66,9 @@ public partial class PositionReportView : UserControl
             var screenPoint = button.PointToScreen(new Point(0, button.ActualHeight));
             var screenLocation = new System.Drawing.Point((int)screenPoint.X, (int)screenPoint.Y);
             if (VatSysTimeMenu.TryShow(waypoint.CurrentTime, screenLocation, out var time))
+            {
                 waypoint.SetTime(time);
+            }
         }
         catch (Exception ex)
         {
