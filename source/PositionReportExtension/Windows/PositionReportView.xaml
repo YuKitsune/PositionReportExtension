@@ -1,0 +1,131 @@
+<UserControl x:Class="PositionReportExtension.Windows.PositionReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:extensions="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
+             xmlns:viewModels="clr-namespace:PositionReportExtension.ViewModels"
+             xmlns:popups="clr-namespace:PositionReportExtension.Popups"
+             d:DataContext="{d:DesignInstance Type=viewModels:PositionReportViewModel}"
+             mc:Ignorable="d"
+             Focusable="True"
+             FocusVisualStyle="{x:Null}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/VatSysExtensions.Wpf;component/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- The buttons do not take the focus, so that ENTER and ESCAPE always go to the window -->
+            <Style TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
+                <Setter Property="Width" Value="80" />
+                <Setter Property="Height" Value="26" />
+                <Setter Property="Margin" Value="6" />
+                <Setter Property="Focusable" Value="False" />
+            </Style>
+
+            <!-- The names of the waypoints -->
+            <Style TargetType="TextBlock" BasedOn="{StaticResource InteractiveTextStyle}">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="6" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <UserControl.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding EnterCommand}" />
+        <KeyBinding Key="Escape" Command="{Binding EscapeCommand}" />
+    </UserControl.InputBindings>
+
+    <!-- The same frame as the vatSys popup windows -->
+    <Border BorderBrush="{extensions:VatSysColour GenericText}"
+            BorderThickness="2"
+            Background="{extensions:VatSysColour WindowBackground}"
+            Padding="6">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- TFC has no function yet -->
+            <Button Grid.Row="0" Grid.Column="0" Content="TFC" IsEnabled="False" />
+
+            <Button Grid.Row="0" Grid.Column="3" Grid.ColumnSpan="2"
+                    Width="Auto"
+                    Padding="8,0"
+                    HorizontalAlignment="Center"
+                    Content="BACK ON ROUTE"
+                    Command="{Binding BackOnRouteCommand}" />
+
+            <TextBlock Grid.Row="0" Grid.Column="5"
+                       Text="{Binding Callsign}"
+                       Foreground="{extensions:VatSysColour Jurisdiction}" />
+
+            <!-- The previous waypoint and its ATO -->
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding PreviousWaypoint.Name}" />
+            <Button Grid.Row="2" Grid.Column="0"
+                    DataContext="{Binding PreviousWaypoint}"
+                    Content="{Binding Time}"
+                    IsEnabled="{Binding HasWaypoint}"
+                    Click="Time_Click" />
+
+            <!-- The cleared level (CFL) and the present level (PRL) -->
+            <TextBlock x:Name="ClearedLevelText"
+                       Grid.Row="1" Grid.Column="1"
+                       Text="{Binding ClearedLevel}"
+                       Foreground="{extensions:VatSysColour Jurisdiction}"
+                       MinWidth="40"
+                       TextAlignment="Center"
+                       Background="Transparent"
+                       MouseLeftButtonUp="ClearedLevel_MouseLeftButtonUp" />
+            <Button Grid.Row="2" Grid.Column="1"
+                    Content="{Binding PresentLevel}"
+                    IsEnabled="{Binding CanChangePresentLevel}"
+                    Click="PresentLevel_Click" />
+
+            <!-- The next waypoints and their ETOs -->
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding NextWaypoints[0].Name}" />
+            <Button Grid.Row="2" Grid.Column="2"
+                    DataContext="{Binding NextWaypoints[0]}"
+                    Content="{Binding Time}"
+                    IsEnabled="{Binding HasWaypoint}"
+                    Click="Time_Click" />
+
+            <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding NextWaypoints[1].Name}" />
+            <Button Grid.Row="2" Grid.Column="3"
+                    DataContext="{Binding NextWaypoints[1]}"
+                    Content="{Binding Time}"
+                    IsEnabled="{Binding HasWaypoint}"
+                    Click="Time_Click" />
+
+            <TextBlock Grid.Row="1" Grid.Column="4" Text="{Binding NextWaypoints[2].Name}" />
+            <Button Grid.Row="2" Grid.Column="4"
+                    DataContext="{Binding NextWaypoints[2]}"
+                    Content="{Binding Time}"
+                    IsEnabled="{Binding HasWaypoint}"
+                    Click="Time_Click" />
+
+            <Button Grid.Row="1" Grid.Column="5" Content="Enter" Command="{Binding EnterCommand}" />
+            <Button Grid.Row="2" Grid.Column="5" Content="Escape" Command="{Binding EscapeCommand}" />
+
+            <Popup x:Name="LevelPopupHost"
+                   Placement="Bottom"
+                   StaysOpen="False"
+                   AllowsTransparency="True"
+                   PreviewMouseDown="LevelPopupHost_PreviewMouseDown"
+                   Closed="LevelPopupHost_Closed">
+                <popups:LevelPopup x:Name="LevelPopup" />
+            </Popup>
+        </Grid>
+    </Border>
+</UserControl>
