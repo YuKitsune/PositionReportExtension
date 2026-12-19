@@ -38,6 +38,8 @@ using VatSysExtensions.Fallout;
     WritePermissions = [GitHubActionsPermissions.Contents])]
 partial class Build : FalloutBuild
 {
+    public static int Main() => Execute<Build>();
+    
     [Parameter("Configuration to build - Default is 'Debug' when running locally, or 'Release' when running on a build server.")]
     readonly Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
 
