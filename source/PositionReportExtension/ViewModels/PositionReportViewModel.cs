@@ -166,14 +166,12 @@ public partial class PositionReportViewModel : ObservableObject
             _fdr.OTDRight = 0;
         }
 
-        // The position report calculates the ETOs again. So set the manual ETOs after it.
-        if (PreviousWaypoint is { Segment: { } previousSegment, NewTime: { } actualTime })
-            RouteTimes.SetActualTime(_fdr, previousSegment, actualTime);
-
-        foreach (var waypoint in NextWaypoints)
+        // A position report calculates the ETOs again. So change the times in the sequence of the route, and a manual ETO
+        // stays after the position report of a waypoint before it.
+        foreach (var waypoint in NextWaypoints.Prepend(PreviousWaypoint))
         {
-            if (waypoint is { Segment: { } segment, NewTime: { } estimatedTime })
-                RouteTimes.SetEstimatedTime(_fdr, segment, estimatedTime);
+            if (waypoint is { Segment: { } segment, NewTime: { } time })
+                RouteTimes.SetTime(_fdr, segment, time);
         }
     }
 

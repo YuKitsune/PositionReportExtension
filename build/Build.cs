@@ -71,7 +71,7 @@ partial class Build : FalloutBuild
     static readonly string[] RepackExcludedAssemblyFileNames =
     [
         // Harmony must stay a separate assembly. Do not merge it into the extension assembly.
-        // "0Harmony.dll",
+        "0Harmony.dll",
     ];
 
     AbsolutePath ExtensionProjectPath => RootDirectory / "source" / "PositionReportExtension" / "PositionReportExtension.csproj";

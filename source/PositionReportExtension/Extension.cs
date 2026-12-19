@@ -55,6 +55,12 @@ public class Extension : IExtension
     {
         _mediator = serviceProvider.GetRequiredService<IMediator>();
 
+        // A right-click on the CFL opens the position report window
+        CflRightClickPatch.Apply(
+            serviceProvider.GetRequiredService<PositionReportWindow>(),
+            serviceProvider.GetRequiredService<IErrorWindow>());
+        _stopActions.Push(CflRightClickPatch.Remove);
+
         // Connect the MediatR handlers that have [PluginMessageHandler] to the messages from other plugins.
         // Make sure you add all the handlers here before you start the messenger.
         var messenger = serviceProvider.GetRequiredService<IPluginMessenger>();

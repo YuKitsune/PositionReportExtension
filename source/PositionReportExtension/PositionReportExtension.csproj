@@ -38,6 +38,7 @@
 
     <ItemGroup>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+        <PackageReference Include="Lib.Harmony" Version="2.3.6" />
         <!-- MediatR 13 and later have a commercial license. 12.5.0 is the last version under Apache-2.0. -->
         <PackageReference Include="MediatR" Version="[12.5.0]" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.1" />

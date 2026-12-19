@@ -1,27 +1,34 @@
+using HarmonyLib;
 using vatsys;
 
 namespace PositionReportExtension;
 
-// Changes the times of the waypoints in the route of a flight plan.
-// The changes go to the task queue of the FDR, so that vatSys does them in the sequence that the window makes them.
+// Changes the time of a waypoint in the same way as the vatSys time menu of a waypoint (MMI.OpenPETOMenu)
 public static class RouteTimes
 {
-    // Makes a position report at the waypoint, at the time. vatSys sets the ATO of the waypoint, and calculates the ETOs
-    // of the next waypoints again.
-    public static void SetActualTime(FDP2.FDR fdr, FDP2.FDR.ExtractedRoute.Segment segment, DateTime time)
+    // A time before the current time is an ATO: vatSys makes a position report at the waypoint, and calculates the ETOs
+    // of the next waypoints again. A later time is a manual ETO (PETO), and vatSys sends it to the other controllers.
+    public static void SetTime(FDP2.FDR fdr, FDP2.FDR.ExtractedRoute.Segment segment, DateTime time)
     {
-        fdr.TaskQueue.QueueTask(() => FDP2.PositionReport(fdr, segment, time, true));
+        if (time < DateTime.UtcNow)
+        {
+            FDP2.PositionReport(fdr, segment, time, true);
+            return;
+        }
+
+        FDP2.SetPETO(fdr, segment, time);
+        SendEstimate(fdr, segment);
     }
 
-    // Sets a manual ETO (a PETO) of the waypoint. When vatSys calculates the ETOs again, it keeps the PETO, and
-    // calculates the ETOs of the next waypoints from it.
-    public static void SetEstimatedTime(FDP2.FDR fdr, FDP2.FDR.ExtractedRoute.Segment segment, DateTime time)
+    // Network.Instance and Network.SendEST are internal, so they are found by their names
+    static void SendEstimate(FDP2.FDR fdr, FDP2.FDR.ExtractedRoute.Segment segment)
     {
-        fdr.TaskQueue.QueueTask(() =>
-        {
-            segment.ETO = time;
-            segment.IsPETO = true;
-            fdr.ParsedRoute.CalculateETOs(fdr.ParsedRoute.IndexOf(segment));
-        });
+        var network = AccessTools.Field(typeof(Network), "Instance")?.GetValue(null)
+            ?? throw new MissingMemberException("Cannot find the vatSys network");
+
+        var sendEstimateMethod = AccessTools.Method(typeof(Network), "SendEST")
+            ?? throw new MissingMemberException("Cannot find the vatSys method Network.SendEST");
+
+        sendEstimateMethod.Invoke(network, [fdr, segment, ClientQueryEstimateType.PETO, false]);
     }
 }
