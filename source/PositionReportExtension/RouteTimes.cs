@@ -26,7 +26,11 @@ public static class RouteTimes
         var network = AccessTools.Field(typeof(Network), "Instance")?.GetValue(null)
             ?? throw new MissingMemberException("Cannot find the vatSys network");
 
-        var sendEstimateMethod = AccessTools.Method(typeof(Network), "SendEST")
+        // Network has two SendEST methods. This is the method that the vatSys time menu calls.
+        var sendEstimateMethod = AccessTools.Method(
+                typeof(Network),
+                "SendEST",
+                [typeof(FDP2.FDR), typeof(FDP2.FDR.ExtractedRoute.Segment), typeof(ClientQueryEstimateType), typeof(bool)])
             ?? throw new MissingMemberException("Cannot find the vatSys method Network.SendEST");
 
         sendEstimateMethod.Invoke(network, [fdr, segment, ClientQueryEstimateType.PETO, false]);
