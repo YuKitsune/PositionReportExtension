@@ -20,10 +20,9 @@ public partial class PositionReportViewModel : ObservableObject
     readonly IWindowHandle _windowHandle;
     readonly IErrorWindow _errorWindow;
 
-    // The changes. null or false if the controller does not change the value.
+    // The changes. null if the controller does not change the value.
     int? _newClearedLevel;
     int? _newPresentLevel;
-    bool _removeDeviation;
 
     public string Callsign { get; }
 
@@ -36,6 +35,13 @@ public partial class PositionReportViewModel : ObservableObject
     [ObservableProperty] string _clearedLevel;
 
     [ObservableProperty] string _presentLevel;
+
+    // BACK ON ROUTE: True if ENTER removes the off-track deviation (OTD). The controller can click the button again to
+    // keep the OTD.
+    [ObservableProperty] bool _removeDeviation;
+
+    // BACK ON ROUTE is available only when the FDR has an OTD
+    public bool HasDeviation { get; }
 
     // vatSys gets the PRL of a coupled track from the radar track. So the controller can change only the PRL of a flight
     // plan track.
@@ -55,6 +61,7 @@ public partial class PositionReportViewModel : ObservableObject
         _clearedLevel = Levels.FormatClearedLevel(fdr.CFLLower, fdr.CFLUpper);
         _presentLevel = Levels.FormatPresentLevel(fdr.PRL);
         CanChangePresentLevel = fdr.CoupledTrack is null;
+        HasDeviation = fdr.OTDLeft != 0 || fdr.OTDRight != 0;
 
         // The ZPOINT segments are the sector boundaries, and not waypoints
         var route = fdr.ParsedRoute.ToList();
@@ -79,8 +86,6 @@ public partial class PositionReportViewModel : ObservableObject
 
         _windowHandle.BeforeClose += OnBeforeClose;
     }
-
-    bool HasDeviation => _fdr.OTDLeft != 0 || _fdr.OTDRight != 0;
 
     // The level popup of the CFL starts at the cleared level. A block level has no default level.
     public LevelPopupViewModel CreateClearedLevelPopupViewModel(Action close)
@@ -120,16 +125,6 @@ public partial class PositionReportViewModel : ObservableObject
         _errorWindow.Show(message);
     }
 
-    // The button is available only when the FDR has an off-track deviation (OTD), and the controller has not removed it
-    [RelayCommand(CanExecute = nameof(CanBackOnRoute))]
-    void BackOnRoute()
-    {
-        _removeDeviation = true;
-        BackOnRouteCommand.NotifyCanExecuteChanged();
-    }
-
-    bool CanBackOnRoute() => HasDeviation && !_removeDeviation;
-
     // ENTER and ESCAPE go to the window. The UI thread runs the commands, so the window can change the FDR.
     [RelayCommand]
     void Enter()
@@ -160,7 +155,7 @@ public partial class PositionReportViewModel : ObservableObject
         if (_newPresentLevel is { } presentLevel)
             FDP2.SetPRL(_fdr, presentLevel);
 
-        if (_removeDeviation)
+        if (RemoveDeviation)
         {
             _fdr.OTDLeft = 0;
             _fdr.OTDRight = 0;
