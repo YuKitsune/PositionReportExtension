@@ -14,9 +14,12 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- The list shows exactly ItemCount items, and scrolls by one item at a time -->
+    <!--
+        The list shows exactly ItemCount items, and scrolls by one item at a time.
+        The code-behind sets the items and handles the clicks. A binding that finds the ScrollList by its type fails
+        when vatSys has loaded two copies of the extension assembly, because the type can come from the other copy.
+    -->
     <ItemsControl x:Name="List"
-                  ItemsSource="{Binding Options, RelativeSource={RelativeSource AncestorType=popups:ScrollList}}"
                   Height="{x:Static popups:ScrollList.ListHeight}"
                   ScrollViewer.ScrollChanged="List_ScrollChanged">
         <ItemsControl.Template>
@@ -63,8 +66,7 @@
                               Margin="0"
                               Padding="0"
                               FocusVisualStyle="{x:Null}"
-                              Command="{Binding SelectCommand, RelativeSource={RelativeSource AncestorType=popups:ScrollList}}"
-                              CommandParameter="{Binding}"/>
+                              Click="Option_Click"/>
             </DataTemplate>
         </ItemsControl.ItemTemplate>
     </ItemsControl>

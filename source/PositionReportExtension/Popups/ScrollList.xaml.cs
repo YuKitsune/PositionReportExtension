@@ -27,7 +27,7 @@ public partial class ScrollList : UserControl
         nameof(Options),
         typeof(ScrollListOption[]),
         typeof(ScrollList),
-        new PropertyMetadata(Array.Empty<ScrollListOption>(), (d, _) => ((ScrollList)d).ScrollToDefault()));
+        new PropertyMetadata(Array.Empty<ScrollListOption>(), (d, _) => ((ScrollList)d).ShowOptions()));
 
     public ScrollListOption[] Options
     {
@@ -50,6 +50,22 @@ public partial class ScrollList : UserControl
     public ScrollList()
     {
         InitializeComponent();
+    }
+
+    void ShowOptions()
+    {
+        List.ItemsSource = Options;
+        ScrollToDefault();
+    }
+
+    // Runs SelectCommand with the option of the clicked button
+    void Option_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: ScrollListOption option })
+            return;
+
+        if (SelectCommand?.CanExecute(option) == true)
+            SelectCommand.Execute(option);
     }
 
     // Puts the default option in the middle of the list. If there is no default option, shows the middle of the list.
