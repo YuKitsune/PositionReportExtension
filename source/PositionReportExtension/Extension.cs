@@ -44,8 +44,7 @@ public class Extension : IExtension
             .AddWindowManager()
             .AddWorkQueue()
             .AddPluginMessenger(MailboxName)
-            .AddMediatR(c => c.RegisterServicesFromAssembly(typeof(Extension).Assembly))
-            .AddSingleton<PositionReportWindow>();
+            .AddMediatR(c => c.RegisterServicesFromAssembly(typeof(Extension).Assembly));
     }
 
     public Task StartAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
@@ -54,7 +53,7 @@ public class Extension : IExtension
 
         // A right-click on the CFL opens the position report window
         CflRightClickPatch.Apply(
-            serviceProvider.GetRequiredService<PositionReportWindow>(),
+            _mediator,
             serviceProvider.GetRequiredService<IErrorWindow>());
         _stopActions.Push(CflRightClickPatch.Remove);
 

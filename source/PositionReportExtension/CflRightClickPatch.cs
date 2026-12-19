@@ -2,6 +2,8 @@ using System.Collections;
 using System.Reflection;
 using System.Windows.Forms;
 using HarmonyLib;
+using MediatR;
+using PositionReportExtension.Contracts;
 using vatsys;
 using VatSysExtensions.Core;
 
@@ -25,18 +27,18 @@ public static class CflRightClickPatch
     static FieldInfo _interactiveFunctionActiveField = null!;
 
     // vatSys calls ASD_MouseDown on the UI thread
-    static PositionReportWindow? _positionReportWindow;
+    static IMediator? _mediator;
     static IErrorWindow? _errorWindow;
 
     /// <exception cref="MissingMemberException">
     /// A vatSys member is not found (for example, after a vatSys update).
     /// </exception>
-    public static void Apply(PositionReportWindow positionReportWindow, IErrorWindow errorWindow)
+    public static void Apply(IMediator mediator, IErrorWindow errorWindow)
     {
         _clickspotsField = RequireField("vatsys.ASDControlDX:clickSpots");
         _asdTypeField = RequireField("vatsys.ASDControlDX:asdType");
         _interactiveFunctionActiveField = RequireField("vatsys.MMI:ASD_INTERACTIVE_FUNCTION_ACTIVE");
-        _positionReportWindow = positionReportWindow;
+        _mediator = mediator;
         _errorWindow = errorWindow;
 
         var method = AccessTools.Method("vatsys.ASDControlDX:ASD_MouseDown")
@@ -50,7 +52,7 @@ public static class CflRightClickPatch
     public static void Remove()
     {
         new Harmony(HarmonyId).UnpatchAll(HarmonyId);
-        _positionReportWindow = null;
+        _mediator = null;
         _errorWindow = null;
     }
 
@@ -58,7 +60,7 @@ public static class CflRightClickPatch
     // The names of the parameters must be the same as in the vatSys method.
     static bool AsdMouseDownPrefix(object __instance, MouseEventArgs e)
     {
-        if (_positionReportWindow is null || e.Button != MouseButtons.Right)
+        if (_mediator is null || e.Button != MouseButtons.Right)
             return true;
 
         try
@@ -77,8 +79,13 @@ public static class CflRightClickPatch
             if (Traverse.Create(clickspot).Field("Value").GetValue() is not Track track)
                 return true;
 
+            // Get the FDR from the radar track.
             var isGround = _asdTypeField.GetValue(__instance)?.ToString() == "Ground";
-            return !_positionReportWindow.TryOpen(track, isGround);
+            if (track.GetFDR(isGround)?.Callsign is not { } callsign)
+                return true;
+
+            var opened = _mediator.Send(new OpenPositionReportWindowRequest(callsign)).GetAwaiter().GetResult();
+            return !opened;
         }
         catch (Exception ex)
         {

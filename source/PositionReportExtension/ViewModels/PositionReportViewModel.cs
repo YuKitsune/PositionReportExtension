@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using HarmonyLib;
-using vatsys;
+using MediatR;
+using PositionReportExtension.Contracts;
 using VatSysExtensions.Core;
 using VatSysExtensions.Windows;
 
@@ -13,11 +13,12 @@ namespace PositionReportExtension.ViewModels;
 // ESCAPE, or a click outside the window, discards the changes.
 public partial class PositionReportViewModel : ObservableObject
 {
-    // The number of waypoints after the previous waypoint
+    // The number of waypoint columns after the previous waypoint
     const int NextWaypointCount = 3;
 
-    readonly FDP2.FDR _fdr;
+    readonly PositionReport _report;
     readonly IWindowHandle _windowHandle;
+    readonly IMediator _mediator;
     readonly IErrorWindow _errorWindow;
 
     // The new PRL. null if the controller does not change it.
@@ -51,37 +52,24 @@ public partial class PositionReportViewModel : ObservableObject
     // deactivated. So the window stays open while a menu is open.
     public bool IsMenuOpen { get; set; }
 
-    public PositionReportViewModel(FDP2.FDR fdr, IWindowHandle windowHandle, IErrorWindow errorWindow)
+    public PositionReportViewModel(PositionReport report, IWindowHandle windowHandle, IMediator mediator, IErrorWindow errorWindow)
     {
-        _fdr = fdr;
+        _report = report;
         _windowHandle = windowHandle;
+        _mediator = mediator;
         _errorWindow = errorWindow;
 
-        Callsign = fdr.Callsign;
-        ClearedLevel = Levels.FormatClearedLevel(fdr.CFLLower, fdr.CFLUpper);
-        _presentLevel = Levels.FormatPresentLevel(fdr.PRL);
-        CanChangePresentLevel = fdr.CoupledTrack is null;
-        HasDeviation = fdr.OTDLeft != 0 || fdr.OTDRight != 0;
+        Callsign = report.Callsign;
+        ClearedLevel = Levels.FormatClearedLevel(report.ClearedLevelLower, report.ClearedLevelUpper);
+        _presentLevel = Levels.FormatPresentLevel(report.PresentLevel);
+        CanChangePresentLevel = report.CanChangePresentLevel;
+        HasDeviation = report.HasDeviation;
 
-        // The ZPOINT segments are the sector boundaries, and not waypoints
-        var route = fdr.ParsedRoute.ToList();
-        var overflownIndex = fdr.ParsedRoute.OverflownIndex;
-        var waypoints = route
-            .Select((segment, index) => (Segment: segment, Index: index))
-            .Where(w => w.Segment.Type != FDP2.FDR.ExtractedRoute.Segment.SegmentTypes.ZPOINT)
-            .ToArray();
+        PreviousWaypoint = new WaypointTimeViewModel(report.PreviousWaypoint);
 
-        var previous = waypoints.LastOrDefault(w => w.Index <= overflownIndex).Segment;
-        PreviousWaypoint = previous is null
-            ? WaypointTimeViewModel.Empty()
-            : new WaypointTimeViewModel(previous);
-
-        NextWaypoints = waypoints
-            .Where(w => w.Index > overflownIndex)
-            .Take(NextWaypointCount)
-            .Select(w => new WaypointTimeViewModel(w.Segment))
-            .Concat(Enumerable.Range(0, NextWaypointCount).Select(_ => WaypointTimeViewModel.Empty()))
-            .Take(NextWaypointCount)
+        // A column with no waypoint is empty
+        NextWaypoints = Enumerable.Range(0, NextWaypointCount)
+            .Select(i => new WaypointTimeViewModel(i < report.NextWaypoints.Count ? report.NextWaypoints[i] : null))
             .ToArray();
 
         _windowHandle.BeforeClose += OnBeforeClose;
@@ -89,7 +77,7 @@ public partial class PositionReportViewModel : ObservableObject
 
     public LevelPopupViewModel CreatePresentLevelPopupViewModel(Action close)
     {
-        var currentLevel = _newPresentLevel ?? (_fdr.PRL == Levels.None ? null : _fdr.PRL);
+        var currentLevel = _newPresentLevel ?? (_report.PresentLevel == Levels.None ? null : (int?)_report.PresentLevel);
 
         return new LevelPopupViewModel(Callsign, currentLevel, level =>
         {
@@ -111,13 +99,23 @@ public partial class PositionReportViewModel : ObservableObject
         _errorWindow.Show(message);
     }
 
-    // ENTER and ESCAPE go to the window. The UI thread runs the commands, so the window can change the FDR.
+    // ENTER and ESCAPE go to the window. The UI thread runs the commands, so the handler can change the FDR.
     [RelayCommand]
-    void Enter()
+    async Task Enter()
     {
         try
         {
-            Apply();
+            var estimatedTimes = NextWaypoints
+                .Select(w => w.GetNewWaypointTime())
+                .OfType<WaypointTime>()
+                .ToArray();
+
+            await _mediator.Send(new ApplyPositionReportRequest(
+                Callsign,
+                _newPresentLevel,
+                RemoveDeviation,
+                PreviousWaypoint.GetNewWaypointTime(),
+                estimatedTimes));
         }
         catch (Exception ex)
         {
@@ -131,53 +129,6 @@ public partial class PositionReportViewModel : ObservableObject
     void Escape()
     {
         _windowHandle.Close();
-    }
-
-    void Apply()
-    {
-        if (_newPresentLevel is { } presentLevel)
-        {
-            FDP2.SetPRL(_fdr, presentLevel);
-        }
-
-        if (RemoveDeviation)
-        {
-            _fdr.OTDLeft = 0;
-            _fdr.OTDRight = 0;
-        }
-
-        if (PreviousWaypoint is { Segment: { } overflownSegment, NewTime: { } overflownTime })
-        {
-            FDP2.PositionReport(_fdr, overflownSegment, overflownTime, sendMessages: true);
-            FDP2.SetMPR(_fdr, _fdr.ParsedRoute.IndexOf(overflownSegment), state: false);
-        }
-
-        foreach (var waypoint in NextWaypoints)
-        {
-            if (waypoint is not { Segment: { } segment, NewTime: { } time })
-                continue;
-            
-            FDP2.SetPETO(_fdr, segment, time);
-            SendEstimate(_fdr, segment);
-        }
-
-        return;
-
-        // Network.Instance and Network.SendEST are internal, so they are found by their names
-        void SendEstimate(FDP2.FDR fdr, FDP2.FDR.ExtractedRoute.Segment segment)
-        {
-            var network = AccessTools.Field(typeof(Network), "Instance")?.GetValue(null)
-                          ?? throw new MissingMemberException("Cannot find the vatSys network");
-
-            // Network has two SendEST methods. This is the method that the vatSys time menu calls.
-            var sendEstimateMethod = AccessTools.Method(
-                                         typeof(Network),
-                                         "SendEST",
-                                         [typeof(FDP2.FDR), typeof(FDP2.FDR.ExtractedRoute.Segment), typeof(ClientQueryEstimateType), typeof(bool)])
-                                     ?? throw new MissingMemberException("Cannot find the vatSys method Network.SendEST");
-
-            sendEstimateMethod.Invoke(network, [fdr, segment, ClientQueryEstimateType.PETO, false]);
-        }
     }
 
     void OnBeforeClose(object? sender, CancelEventArgs e)
