@@ -92,7 +92,7 @@ To compile the extension and install it into vatSys for testing, run this comman
 dotnet fallout install-extension --profile-name "<profile name>"
 ```
 
-The `Debug` configuration installs the extension to `Documents\vatSys Files\Profiles\<profile name>\Plugins\MyExtension - Debug`.
+The `Debug` configuration installs the extension package to `Documents\vatSys Files\Profiles\<profile name>\Plugins\MyExtension - Debug.vsext`.
 Without `--profile-name`, the build installs the extension globally, to `<vatSys directory>\bin\Plugins`.
 The vatSys directory is usually in Program Files, which may require administrator privileges.
 
